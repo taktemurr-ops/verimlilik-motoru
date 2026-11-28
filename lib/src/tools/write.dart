@@ -15,6 +15,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../common.dart';
 import '../logic/doc_logic.dart';
 import '../logic/text_logic.dart';
+import '../fold.dart';
 
 // ============================================================ çizim defteri
 
@@ -779,8 +780,8 @@ class _ClipboardToolState extends State<ClipboardTool> {
   @override
   Widget build(BuildContext context) {
     if (!_loaded) return const Center(child: CircularProgressIndicator());
-    final q = _q.toLowerCase();
-    final vis = _items.where((i) => q.isEmpty || (i['text'] as String? ?? '').toLowerCase().contains(q)).toList()
+    final q = _q.folded;
+    final vis = _items.where((i) => q.isEmpty || (i['text'] as String? ?? '').folded.contains(q)).toList()
       ..sort((a, b) => (a['pin'] == true ? 0 : 1).compareTo(b['pin'] == true ? 0 : 1));
     return ToolList(children: [
       AppInfoCard(L(t, 'clip_note'), icon: Icons.privacy_tip_outlined),

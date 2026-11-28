@@ -181,6 +181,12 @@ void main() {
       expect(sortRecords(items, kTodoSpec).map((r) => r['id']).toList(), ['5', '2', '1', '4', '3']);
       expect(matchesQuery(items[0], kTodoSpec, 'GE'), isTrue);
       expect(matchesQuery(items[0], kTodoSpec, 'xyz'), isFalse);
+      // Türkçe: küçük harfle yazınca İ/I ile başlayan kayıtlar da bulunur.
+      final ist = <String, Object?>{'task': 'İstanbul ofisi ISITMA'};
+      expect(matchesQuery(ist, kTodoSpec, 'istanbul'), isTrue);
+      expect(matchesQuery(ist, kTodoSpec, 'İSTANBUL'), isTrue);
+      expect(matchesQuery(ist, kTodoSpec, 'ısıtma'), isTrue);
+      expect(matchesQuery({'task': 'Kırmızı kalem'}, kTodoSpec, 'kirmizi'), isTrue);
       expect(sumOf([{'amount': 2.5}, {'amount': 3}, {}], 'amount'), 5.5);
     });
     test('liste etiketleri 33 dilde', () {

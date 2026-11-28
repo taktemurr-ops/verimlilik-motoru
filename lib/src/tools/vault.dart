@@ -19,6 +19,7 @@ import 'package:studio_core/apps/apps.dart';
 import '../common.dart';
 import '../logic/vault_logic.dart';
 import '../secure_window.dart';
+import '../fold.dart';
 
 typedef Js = Map<String, Object?>;
 
@@ -528,9 +529,9 @@ class _VaultToolState extends State<VaultTool> with WidgetsBindingObserver {
       ];
 
   List<Widget> _openView() {
-    final q = _q.toLowerCase();
+    final q = _q.folded;
     final list = _items
-        .where((e) => q.isEmpty || '${e['title']} ${e['user']} ${e['url']}'.toLowerCase().contains(q))
+        .where((e) => q.isEmpty || '${e['title']} ${e['user']} ${e['url']}'.folded.contains(q))
         .toList()
       ..sort((a, b) => '${a['title']}'.toLowerCase().compareTo('${b['title']}'.toLowerCase()));
     return [

@@ -24,6 +24,7 @@ import '../common.dart';
 import '../logic/otp_logic.dart';
 import '../logic/vault_logic.dart';
 import '../secure_window.dart';
+import '../fold.dart';
 
 const String _kKeyName = 'otp_data_key_v1';
 const String _kAad = 'otp1';
@@ -543,7 +544,7 @@ class _OtpToolState extends State<OtpTool> with WidgetsBindingObserver {
     }
     final shown = _q.isEmpty
         ? _list
-        : _list.where((a) => '${a.issuer} ${a.label}'.toLowerCase().contains(_q.toLowerCase())).toList();
+        : _list.where((a) => '${a.issuer} ${a.label}'.folded.contains(_q.folded)).toList();
     return SecureCurtain(
       child: Stack(children: [
         ToolList(children: [

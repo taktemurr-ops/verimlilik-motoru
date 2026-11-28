@@ -16,6 +16,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:studio_core/apps/apps.dart';
 
 import '../common.dart';
+import '../fold.dart';
 
 /// Alan türü.
 enum FK { text, longText, number, money, date, choice, rating, check, color }
@@ -102,10 +103,10 @@ List<Rec> sortRecords(List<Rec> items, RecordSpec s) {
 /// Basit metin araması (bütün metin alanlarında, büyük/küçük harf duyarsız).
 bool matchesQuery(Rec r, RecordSpec s, String q) {
   if (q.trim().isEmpty) return true;
-  final needle = q.toLowerCase();
+  final needle = q.folded;
   for (final f in s.fields) {
     if (f.kind == FK.text || f.kind == FK.longText) {
-      if ((r[f.key] as String? ?? '').toLowerCase().contains(needle)) return true;
+      if ((r[f.key] as String? ?? '').folded.contains(needle)) return true;
     }
   }
   return false;
