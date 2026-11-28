@@ -125,7 +125,7 @@ Set<String> criticalPath(List<GTask> tasks) {
   }
   DateTime day(DateTime d) => DateTime(d.year, d.month, d.day);
   final origin = tasks.map((t) => day(t.start)).reduce((a, b) => a.isBefore(b) ? a : b);
-  int off(DateTime d) => day(d).difference(origin).inDays;
+  int off(DateTime d) => (day(d).difference(origin).inHours / 24).round();
   final es = {for (final t in tasks) t.id: off(t.start)};
   final ef = {for (final t in tasks) t.id: off(t.start) + t.days};
   final finish = ef.values.reduce(math.max);

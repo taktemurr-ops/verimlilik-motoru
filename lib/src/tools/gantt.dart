@@ -255,7 +255,7 @@ class _GanttToolState extends State<GanttTool> {
     final colors = [for (final m in maps) paletteAt((m['color'] as num?)?.toInt() ?? 0)];
     final zooms = Ls(t, 'zoom_opts');
     final origin = _day(ps).subtract(const Duration(days: 2));
-    final span = math.max(14, _day(pe).difference(origin).inDays + 10);
+    final span = math.max(14, (_day(pe).difference(origin).inHours / 24).round() + 10);
     final chartW = span * _dayW;
     return ToolList(children: [
       Padding(
@@ -289,7 +289,7 @@ class _GanttToolState extends State<GanttTool> {
           child: Column(children: [
             AppResult(label: L(t, 'start_date'), value: fmtDate(context, ps), lang: t.lang),
             AppResult(label: L(t, 'finish'), value: fmtDate(context, pe), lang: t.lang),
-            AppResult(label: L(t, 'duration'), value: '${_day(pe).difference(_day(ps)).inDays} ${L(t, 'days')}', lang: t.lang),
+            AppResult(label: L(t, 'duration'), value: '${(_day(pe).difference(_day(ps)).inHours / 24).round()} ${L(t, 'days')}', lang: t.lang),
             AppResult(label: L(t, 'progress'), value: '${(pp * 100).round()}%', lang: t.lang, big: true),
           ]),
         ),
@@ -400,7 +400,7 @@ class _GanttPainter extends CustomPainter {
     required this.zoom,
   });
 
-  double _x(DateTime d) => _day(d).difference(origin).inDays * dayW;
+  double _x(DateTime d) => (_day(d).difference(origin).inHours / 24).round() * dayW;
 
   void _text(Canvas c, String s, Offset o, {double size = 11, Color color = Colors.white70}) {
     final tp = TextPainter(

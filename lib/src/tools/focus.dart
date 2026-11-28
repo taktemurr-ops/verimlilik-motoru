@@ -34,7 +34,7 @@ FocusStats focusStats(List<Map<String, Object?>> sessions, DateTime now) {
     final at = DateTime.fromMillisecondsSinceEpoch((s['at'] as num?)?.toInt() ?? 0);
     final min = (s['min'] as num?)?.toInt() ?? 0;
     final d = DateTime(at.year, at.month, at.day);
-    final ago = today.difference(d).inDays;
+    final ago = (today.difference(d).inHours / 24).round();
     if (ago == 0) todayMin += min;
     if (ago >= 0 && ago < 7) weekMin += min;
     if (s['done'] == true) {
