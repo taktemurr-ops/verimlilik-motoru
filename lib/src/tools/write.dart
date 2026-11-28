@@ -641,7 +641,7 @@ class _TextToolsToolState extends State<TextToolsTool> {
       ('title_case', (x) => titleCase(x, lang)),
       ('sentence_case', (x) => sentenceCase(x, lang)),
       ('trim_spaces', trimSpaces),
-      ('sort_lines', (x) => sortLines(x)),
+      ('sort_lines', (x) => sortLines(x, lang: lang)),
       ('remove_dupes', removeDuplicateLines),
       ('reverse', reverseText),
       ('slug', slugify),

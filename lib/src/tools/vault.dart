@@ -533,7 +533,7 @@ class _VaultToolState extends State<VaultTool> with WidgetsBindingObserver {
     final list = _items
         .where((e) => q.isEmpty || '${e['title']} ${e['user']} ${e['url']}'.folded.contains(q))
         .toList()
-      ..sort((a, b) => '${a['title']}'.toLowerCase().compareTo('${b['title']}'.toLowerCase()));
+      ..sort((a, b) => compareText('${a['title']}', '${b['title']}', t.lang));
     return [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),

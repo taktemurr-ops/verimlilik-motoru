@@ -1,6 +1,8 @@
 /// Metin araçlarının saf mantığı (sayaç ve dönüştürücüler).
 library;
 
+import '../fold.dart';
+
 /// Metin istatistikleri.
 class TextStats {
   final int chars;
@@ -93,8 +95,8 @@ String trimSpaces(String s) =>
     s.split('\n').map((l) => l.replaceAll(RegExp(r'[ \t]+'), ' ').trim()).join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
 
 /// Satırları alfabetik sıralar.
-String sortLines(String s, {bool descending = false}) {
-  final l = s.split('\n')..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+String sortLines(String s, {bool descending = false, String lang = ''}) {
+  final l = s.split('\n')..sort((a, b) => compareText(a, b, lang));
   return (descending ? l.reversed : l).join('\n');
 }
 
