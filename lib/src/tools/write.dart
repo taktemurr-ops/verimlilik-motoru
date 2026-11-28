@@ -954,7 +954,7 @@ class _PrompterToolState extends State<PrompterTool> with SingleTickerProviderSt
           Row(children: [
             SizedBox(width: 120, child: Text(L(t, 'speed'))),
             Expanded(
-              child: Slider(min: 1, max: 12, divisions: 22, value: _speed, label: _speed.toStringAsFixed(1), onChanged: (v) {
+              child: Slider(min: 1, max: 12, divisions: 22, value: _speed, label: _speed.toStringAsFixed(1).dec, onChanged: (v) {
                 setState(() => _speed = v);
                 _saveCfg();
               }),
@@ -1027,7 +1027,7 @@ class _PrompterToolState extends State<PrompterTool> with SingleTickerProviderSt
           padding: const EdgeInsets.all(8),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             IconButton(onPressed: () => setState(() => _speed = math.max<double>(1, _speed - 0.5)), icon: const Icon(Icons.remove_rounded)),
-            Text('${L(t, 'speed')} ${_speed.toStringAsFixed(1)}'),
+            Text('${L(t, 'speed')} ${_speed.toStringAsFixed(1).dec}'),
             IconButton(onPressed: () => setState(() => _speed = math.min<double>(12, _speed + 0.5)), icon: const Icon(Icons.add_rounded)),
             const SizedBox(width: 16),
             IconButton.filled(onPressed: _toggle, icon: Icon(_rolling ? Icons.pause_rounded : Icons.play_arrow_rounded)),

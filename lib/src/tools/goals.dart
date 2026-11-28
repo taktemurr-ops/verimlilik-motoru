@@ -13,7 +13,7 @@ typedef Js = Map<String, Object?>;
 
 List<Js> _maps(Object? v) => [for (final e in (v as List? ?? const [])) (e as Map).cast<String, Object?>()];
 double _d(Object? v, [double f = 0]) => (v as num?)?.toDouble() ?? f;
-String _n(double v) => v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
+String _n(double v) => v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1).dec;
 
 class GoalsTool extends StatefulWidget {
   final ToolContext t;
