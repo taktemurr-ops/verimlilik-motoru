@@ -481,6 +481,14 @@ class _ReminderToolState extends State<ReminderTool> {
     await _cancel(r);
     if (r['on'] == false) return;
     final times = nextOccurrences(_at(r), _rep(r), DateTime.now(), _per);
+    // Günlük/haftalık tekrarlar sistemde kalıcı tekrar olarak kurulur
+    // (uygulama açılmasa da sürer); olmazsa sıradaki 12 an tek tek kurulur.
+    final rep = _rep(r);
+    if ((rep == 1 || rep == 2) && times.isNotEmpty &&
+        await Notify.scheduleRepeating(_nid(r) * _per, r['title'] as String? ?? '', r['note'] as String? ?? '', times.first,
+            weekly: rep == 2)) {
+      return;
+    }
     for (var i = 0; i < times.length; i++) {
       await Notify.schedule(_nid(r) * _per + i, r['title'] as String? ?? '', r['note'] as String? ?? '', times[i]);
     }
