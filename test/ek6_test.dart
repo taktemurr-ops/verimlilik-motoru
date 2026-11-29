@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:studio_core/app/services/ads.dart';
+import 'package:studio_core/app/services/purchases.dart';
 import 'package:studio_core/apps/apps.dart';
 import 'package:studio_core/core/save_store.dart';
 import 'package:verimlilik_motoru/verimlilik_motoru.dart';
