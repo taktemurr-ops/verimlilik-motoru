@@ -12,9 +12,9 @@ import 'package:studio_core/core/save_store.dart';
 import 'package:verimlilik_motoru/verimlilik_motoru.dart';
 
 void main() {
-  test('36 uygulama, 33 dilde ad ve açıklama, benzersiz kimlik', () {
-    expect(verTools.length, 36);
-    expect(verTools.map((t) => t.id).toSet().length, 36);
+  test('37 uygulama, 33 dilde ad ve açıklama, benzersiz kimlik', () {
+    expect(verTools.length, 37);
+    expect(verTools.map((t) => t.id).toSet().length, 37);
     for (final t in verTools) {
       expect(t.title.length, 33, reason: t.id);
       expect(t.tagline.length, 33, reason: t.id);
@@ -298,6 +298,7 @@ void main() {
     'uyg-sunum-zamanlayici-ve-teleprompter', 'uyg-pano-gecmisi', 'uyg-etiket-ve-envanter',
     'uyg-sifre-kasasi', 'uyg-hedef-takibi', 'uyg-proje-zaman-cizelgesi',
     'uyg-dogrulama-kodlari', 'uyg-pdf-imza-ve-form', 'uyg-odak-kilidi', 'uyg-ozgecmis-olusturucu',
+    'uyg-aile-panosu',
   ]) {
     testWidgets('ekran açılır: $id', (tester) async {
       final s = AppServices(hubId: 'm', backend: MemoryBackend(), ads: NoAdsService(), purchases: NoPurchaseService());

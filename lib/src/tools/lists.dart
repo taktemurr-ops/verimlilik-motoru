@@ -95,6 +95,7 @@ const kReceiptSpec = RecordSpec(
     FieldSpec('shop', 'shop', FK.text),
     FieldSpec('date', 'date', FK.date),
     FieldSpec('amount', 'amount', FK.money),
+    FieldSpec('vat', 'rc_vat', FK.money),
     FieldSpec('cat', 'category', FK.choice, choices: 'rcat_opts'),
     FieldSpec('note', 'note', FK.longText),
   ],
@@ -105,6 +106,7 @@ const kReceiptSpec = RecordSpec(
   monthFilter: true,
   filterKey: 'cat',
   info: 'receipt_note',
+  receiptScan: true,
   itemLabel: 'receipt',
   icon: Icons.receipt_rounded,
 );

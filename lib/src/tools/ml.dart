@@ -65,6 +65,15 @@ Future<String?> pickAndRecognize(BuildContext context, ToolContext t, ImageSourc
   }
 }
 
+/// Fiş okuma için uygulama diline göre yazı sistemi.
+TextRecognitionScript receiptScript(String lang) => switch (lang) {
+      'zh' => TextRecognitionScript.chinese,
+      'ja' => TextRecognitionScript.japanese,
+      'ko' => TextRecognitionScript.korean,
+      'hi' => TextRecognitionScript.devanagiri,
+      _ => TextRecognitionScript.latin,
+    };
+
 /// "Model indiriliyor" satırı (ilerleme çubuğunun altında).
 Widget downloadingNote(ToolContext t) => Padding(
       padding: const EdgeInsets.only(bottom: 6),

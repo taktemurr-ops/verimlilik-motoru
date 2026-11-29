@@ -71,6 +71,121 @@ List<int>? imageSize(Uint8List bytes) {
   return [o.width, o.height];
 }
 
+/// Görüntünün boyutu ve (bulunursa) otomatik algılanan sayfa köşeleri:
+/// [genişlik, yükseklik, x0, y0, … x3, y3] ya da yalnız [genişlik, yükseklik].
+List<double>? analyzePage(Uint8List bytes) {
+  final d = img.decodeImage(bytes);
+  if (d == null) return null;
+  final o = img.bakeOrientation(d);
+  final c = detectPageCorners(o);
+  return [o.width.toDouble(), o.height.toDouble(), ...?c];
+}
+
+/// Kenar algılama: görüntü ~160 piksele küçültülür, bulanıklaştırılır, Otsu
+/// eşiğiyle parlak (kâğıt) bölge ayrılır, en büyük bağlı parlak bölgenin uç
+/// noktaları (x+y, x−y en küçük/en büyük) dört köşe kabul edilir. Sayfa
+/// bulunamazsa (çok küçük/tüm kare) null döner; kullanıcı köşeleri elle düzeltir.
+List<double>? detectPageCorners(img.Image src) {
+  const target = 160;
+  final scale = target / math.max(src.width, src.height);
+  final w = math.max(8, (src.width * scale).round()), h = math.max(8, (src.height * scale).round());
+  final small = img.gaussianBlur(img.copyResize(src, width: w, height: h, interpolation: img.Interpolation.average), radius: 1);
+  final lum = List<int>.filled(w * h, 0);
+  final hist = List<int>.filled(256, 0);
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final p = small.getPixel(x, y);
+      final l = (0.299 * p.r + 0.587 * p.g + 0.114 * p.b).round().clamp(0, 255);
+      lum[y * w + x] = l;
+      hist[l]++;
+    }
+  }
+  // Otsu eşiği.
+  final n = w * h;
+  var sum = 0.0;
+  for (var i = 0; i < 256; i++) {
+    sum += i * hist[i];
+  }
+  var sumB = 0.0, wB = 0, best = 0.0, thr = 128;
+  for (var i = 0; i < 256; i++) {
+    wB += hist[i];
+    if (wB == 0) continue;
+    final wF = n - wB;
+    if (wF == 0) break;
+    sumB += i * hist[i];
+    final mB = sumB / wB, mF = (sum - sumB) / wF;
+    final between = wB * wF * (mB - mF) * (mB - mF);
+    if (between > best) {
+      best = between;
+      thr = i;
+    }
+  }
+  // En büyük parlak bağlı bölge (4-komşuluk).
+  final label = List<int>.filled(n, 0);
+  var bestId = 0, bestSize = 0, id = 0;
+  final queue = List<int>.filled(n, 0);
+  for (var s = 0; s < n; s++) {
+    if (label[s] != 0 || lum[s] <= thr) continue;
+    id++;
+    var head = 0, tail = 0, size = 0;
+    queue[tail++] = s;
+    label[s] = id;
+    while (head < tail) {
+      final q = queue[head++];
+      size++;
+      final qx = q % w, qy = q ~/ w;
+      for (final nb in [if (qx > 0) q - 1, if (qx < w - 1) q + 1, if (qy > 0) q - w, if (qy < h - 1) q + w]) {
+        if (label[nb] == 0 && lum[nb] > thr) {
+          label[nb] = id;
+          queue[tail++] = nb;
+        }
+      }
+    }
+    if (size > bestSize) {
+      bestSize = size;
+      bestId = id;
+    }
+  }
+  if (bestSize < n * 0.12 || bestSize > n * 0.97) return null;
+  var tl = 0, tr = 0, br = 0, bl = 0;
+  var tlv = 1 << 30, brv = -1, trv = -(1 << 30), blv = 1 << 30;
+  for (var q = 0; q < n; q++) {
+    if (label[q] != bestId) continue;
+    final x = q % w, y = q ~/ w;
+    if (x + y < tlv) {
+      tlv = x + y;
+      tl = q;
+    }
+    if (x + y > brv) {
+      brv = x + y;
+      br = q;
+    }
+    if (x - y > trv) {
+      trv = x - y;
+      tr = q;
+    }
+    if (x - y < blv) {
+      blv = x - y;
+      bl = q;
+    }
+  }
+  final sx = src.width / w, sy = src.height / h;
+  final out = <double>[];
+  for (final q in [tl, tr, br, bl]) {
+    out
+      ..add(((q % w) + 0.5) * sx)
+      ..add(((q ~/ w) + 0.5) * sy);
+  }
+  // Dört köşe ayrı olmalı ve makul bir dörtgen oluşturmalı.
+  double area = 0;
+  for (var i = 0; i < 4; i++) {
+    final j = (i + 1) % 4;
+    area += out[i * 2] * out[j * 2 + 1] - out[j * 2] * out[i * 2 + 1];
+  }
+  if (area.abs() / 2 < src.width * src.height * 0.10) return null;
+  return out;
+}
+
 class ScannerTool extends StatefulWidget {
   final ToolContext t;
   const ScannerTool(this.t, {super.key});
@@ -112,12 +227,19 @@ class _ScannerToolState extends State<ScannerTool> {
     if (x == null || !mounted) return;
     final bytes = await x.readAsBytes();
     setState(() => _busy = true);
-    final size = await compute(imageSize, bytes);
+    final size = await compute(analyzePage, bytes);
     if (!mounted) return;
     setState(() => _busy = false);
     if (size == null) return;
     final res = await Navigator.of(context).push<RectifyJob>(MaterialPageRoute(
-      builder: (_) => _CropPage(t: t, bytes: bytes, width: size[0], height: size[1], bw: _bw),
+      builder: (_) => _CropPage(
+        t: t,
+        bytes: bytes,
+        width: size[0].round(),
+        height: size[1].round(),
+        bw: _bw,
+        detected: size.length >= 10 ? size.sublist(2) : null,
+      ),
     ));
     if (res == null || !mounted) return;
     setState(() {
@@ -249,7 +371,17 @@ class _CropPage extends StatefulWidget {
   final Uint8List bytes;
   final int width, height;
   final bool bw;
-  const _CropPage({required this.t, required this.bytes, required this.width, required this.height, required this.bw});
+
+  /// Otomatik algılanan köşeler (görüntü pikseli), yoksa null.
+  final List<double>? detected;
+  const _CropPage({
+    required this.t,
+    required this.bytes,
+    required this.width,
+    required this.height,
+    required this.bw,
+    this.detected,
+  });
 
   @override
   State<_CropPage> createState() => _CropPageState();
@@ -265,6 +397,11 @@ class _CropPageState extends State<_CropPage> {
   void initState() {
     super.initState();
     final w = widget.width.toDouble(), h = widget.height.toDouble();
+    final d = widget.detected;
+    if (d != null && d.length == 8) {
+      _c = [for (var i = 0; i < 4; i++) Offset(d[i * 2], d[i * 2 + 1])];
+      return;
+    }
     _c = [Offset(w * .05, h * .05), Offset(w * .95, h * .05), Offset(w * .95, h * .95), Offset(w * .05, h * .95)];
   }
 

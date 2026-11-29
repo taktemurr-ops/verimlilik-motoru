@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -17,6 +18,8 @@ import 'package:studio_core/apps/apps.dart';
 
 import '../common.dart';
 import '../fold.dart';
+import '../logic/receipt_logic.dart';
+import 'ml.dart' show pickAndRecognize, receiptScript;
 
 /// Alan türü.
 enum FK { text, longText, number, money, date, choice, rating, check, color }
@@ -49,6 +52,9 @@ class RecordSpec {
   final IconData icon;
   final String? info;
 
+  /// Fiş okuyucu: kamera/galeriden fişi cihazda (ML Kit) okuyup formu doldurur.
+  final bool receiptScan;
+
   const RecordSpec({
     required this.fields,
     required this.titleKey,
@@ -66,6 +72,7 @@ class RecordSpec {
     this.incKey,
     this.codeKey,
     this.info,
+    this.receiptScan = false,
   });
 
   FieldSpec field(String k) => fields.firstWhere((f) => f.key == k);
@@ -113,6 +120,15 @@ bool matchesQuery(Rec r, RecordSpec s, String q) {
 }
 
 /// Toplam (para/sayı alanı).
+/// Fiş tahmininden yeni kayıt alanları (kReceiptSpec anahtarları).
+Rec receiptRecord(ReceiptGuess g) => {
+      if (g.shop != null) 'shop': g.shop,
+      if (g.date != null) 'date': dayKey(g.date!),
+      if (g.total != null) 'amount': g.total,
+      if (g.vat != null) 'vat': g.vat,
+      'cat': g.category,
+    };
+
 double sumOf(Iterable<Rec> items, String key) =>
     items.fold<double>(0, (a, r) => a + ((r[key] as num?)?.toDouble() ?? 0));
 
@@ -131,6 +147,7 @@ class _RecordsToolState extends State<RecordsTool> {
   String _q = '';
   int _filter = -1;
   bool _showDone = true;
+  bool _scanning = false;
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
 
   ToolContext get t => widget.t;
@@ -197,7 +214,7 @@ class _RecordsToolState extends State<RecordsTool> {
     }
   }
 
-  Future<void> _edit([Rec? orig]) async {
+  Future<void> _edit([Rec? orig, Rec? prefill]) async {
     final r = Map<String, Object?>.from(orig ?? {});
     if (orig == null) {
       for (final f in s.fields) {
@@ -206,6 +223,7 @@ class _RecordsToolState extends State<RecordsTool> {
       }
       final ck = s.codeKey;
       if (ck != null) r[ck] = 'INV-${DateTime.now().millisecondsSinceEpoch.toRadixString(36).toUpperCase()}';
+      if (prefill != null) r.addAll(prefill);
     }
     final res = await showModalBottomSheet<Rec>(
       context: context,
@@ -229,6 +247,22 @@ class _RecordsToolState extends State<RecordsTool> {
       });
     }
     await _save();
+  }
+
+  /// Fişi okuyup tahmini forma doldurur; kullanıcı kontrol edip kaydeder.
+  Future<void> _scanReceipt(ImageSource src) async {
+    setState(() => _scanning = true);
+    final text = await pickAndRecognize(context, t, src, receiptScript(t.lang));
+    if (!mounted) return;
+    setState(() => _scanning = false);
+    if (text == null) return;
+    final g = parseReceipt(text);
+    if (g.isEmpty) {
+      toast(context, L(t, 'rc_none'));
+      return;
+    }
+    toast(context, L(t, 'rc_check'));
+    await _edit(null, receiptRecord(g));
   }
 
   Future<void> _toggleDone(Rec r) async {
@@ -420,11 +454,26 @@ class _RecordsToolState extends State<RecordsTool> {
                 IconButton(tooltip: L(t, 'find_scan'), icon: const Icon(Icons.qr_code_scanner_rounded), onPressed: _scanFind),
               IconButton(tooltip: L(t, 'labels_pdf'), icon: const Icon(Icons.picture_as_pdf_rounded), onPressed: _labelsPdf),
             ],
+            if (s.receiptScan && !kIsWeb) ...[
+              IconButton(
+                tooltip: L(t, 'rc_scan'),
+                icon: const Icon(Icons.document_scanner_rounded),
+                onPressed: _scanning ? null : () => _scanReceipt(ImageSource.camera),
+              ),
+              IconButton(
+                tooltip: L(t, 'rc_gallery'),
+                icon: const Icon(Icons.photo_library_rounded),
+                onPressed: _scanning ? null : () => _scanReceipt(ImageSource.gallery),
+              ),
+            ],
             IconButton(tooltip: L(t, 'export_csv'), icon: const Icon(Icons.ios_share_rounded), onPressed: _items.isEmpty ? null : _exportCsv),
           ]),
         ),
+        if (_scanning) const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: LinearProgressIndicator()),
         if (sk != null)
           AppResult(label: '${L(t, 'total')} (${vis.length})', value: _fmtNum(sumOf(vis, sk)), lang: t.lang, big: true),
+        if (s.receiptScan && vis.any((r) => r['vat'] != null))
+          AppResult(label: L(t, 'rc_vat_total'), value: _fmtNum(sumOf(vis, 'vat')), lang: t.lang),
         if (vis.isEmpty) EmptyHint(L(t, 'empty_list'), icon: s.icon),
         for (final r in vis) _tile(r),
       ]),

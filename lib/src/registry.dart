@@ -1,4 +1,4 @@
-/// Üretilmiş dosya (proto/apps/verimlilik/mkengine.py). Verimlilik ailesinin 36 uygulaması.
+/// Üretilmiş dosya (proto/apps/verimlilik/mkengine.py). Verimlilik ailesinin 37 uygulaması.
 library;
 
 import 'package:flutter/material.dart';
@@ -8,6 +8,7 @@ import 'tools/boards.dart';
 import 'tools/calendar.dart';
 import 'tools/cv.dart';
 import 'tools/docs.dart';
+import 'tools/family.dart';
 import 'tools/focus.dart';
 import 'tools/gantt.dart';
 import 'tools/goals.dart';
@@ -396,6 +397,16 @@ final List<AppTool> verTools = [
     category: 'docs',
     keywords: const ['cv', 'resume', 'pdf', 'job'],
     builder: (context, t) => CvTool(t),
+  ),
+  AppTool(
+    id: 'uyg-aile-panosu',
+    title: kVerTitle['uyg-aile-panosu']!,
+    tagline: kVerTag['uyg-aile-panosu']!,
+    icon: Icons.family_restroom_rounded,
+    color: const Color(0xFF4DB6AC),
+    category: 'tasks',
+    keywords: const ['family', 'shopping', 'chores', 'shared', 'aile'],
+    builder: (context, t) => FamilyBoardTool(t),
   ),
 ];
 
