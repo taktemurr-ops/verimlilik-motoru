@@ -64,10 +64,8 @@ List<double> amountsIn(String line) {
     final v = double.tryParse('$intPart.${m.group(2)}');
     if (v == null) continue;
     // "%18,00" gibi oran yazımlarını atla.
-    final before = m.start > 0 ? line.substring(0, m.start).trimRight() : '';
-    if (before.endsWith('%')) continue;
-    final after = line.substring(m.end).trimLeft();
-    if (after.startsWith('%')) continue;
+    if (m.start > 0 && line[m.start - 1] == '%') continue;
+    if (line.substring(m.end).trimLeft().startsWith('%')) continue;
     out.add(v);
   }
   return out;
