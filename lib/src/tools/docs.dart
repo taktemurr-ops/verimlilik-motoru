@@ -502,20 +502,7 @@ class _PdfViewerToolState extends State<PdfViewerTool> {
   bool _error = false;
   StreamSubscription<PdfRaster>? _sub;
   final _scroll = ScrollController();
-  List<Map<String, Object?>> _recent = [];
   ToolContext get t => widget.t;
-
-  @override
-  void initState() {
-    super.initState();
-    t.store.readList('recent').then((l) async {
-      final ok = <Map<String, Object?>>[];
-      for (final r in l) {
-        if (await Disk.exists(r['path'] as String? ?? '')) ok.add(r);
-      }
-      if (mounted) setState(() => _recent = ok);
-    });
-  }
 
   @override
   void dispose() {
@@ -535,20 +522,6 @@ class _PdfViewerToolState extends State<PdfViewerTool> {
     final b = f?.bytes;
     if (f == null || b == null) return;
     await _open(b, f.name);
-    // Son açılanlar: uygulama klasörüne bir kopya (web'de yok).
-    final path = await Disk.write('pdf', '${safeName(f.name.replaceAll('.pdf', ''))}.pdf', b);
-    if (path != null) {
-      _recent.removeWhere((x) => x['path'] == path);
-      _recent.insert(0, {'name': f.name, 'path': path, 'at': DateTime.now().millisecondsSinceEpoch});
-      if (_recent.length > 10) {
-        for (final old in _recent.sublist(10)) {
-          await Disk.delete(old['path'] as String);
-        }
-        _recent = _recent.sublist(0, 10);
-      }
-      await t.store.writeList('recent', _recent);
-      if (mounted) setState(() {});
-    }
   }
 
   Future<void> _open(Uint8List b, String name) async {
@@ -592,17 +565,6 @@ class _PdfViewerToolState extends State<PdfViewerTool> {
       return ToolList(children: [
         const SizedBox(height: 24),
         Center(child: AppButton(label: L(t, 'open_file'), icon: Icons.file_open_rounded, onPressed: _pick)),
-        if (_recent.isNotEmpty) SectionBar(L(t, 'recent_files'), icon: Icons.history_rounded),
-        for (final r in _recent)
-          ListTile(
-            leading: const Icon(Icons.picture_as_pdf_rounded),
-            title: Text(r['name'] as String? ?? ''),
-            subtitle: Text(fmtDateTime(context, DateTime.fromMillisecondsSinceEpoch((r['at'] as num?)?.toInt() ?? 0))),
-            onTap: () async {
-              final bytes = await Disk.read(r['path'] as String);
-              if (bytes != null) await _open(bytes, r['name'] as String? ?? '');
-            },
-          ),
       ]);
     }
     return Column(children: [

@@ -272,7 +272,6 @@ class _OcrToolState extends State<OcrTool> {
   static const _names = ['Latin', '中文', '日本語', '한국어', 'देवनागरी'];
   int _script = 0;
   final _text = TextEditingController();
-  List<String> _history = [];
   bool _busy = false;
   bool _dl = false;
   ToolContext get t => widget.t;
@@ -281,9 +280,6 @@ class _OcrToolState extends State<OcrTool> {
   void initState() {
     super.initState();
     _script = switch (t.lang) { 'zh' => 1, 'ja' => 2, 'ko' => 3, 'hi' => 4, _ => 0 };
-    t.store.readStrings('history').then((h) {
-      if (mounted) setState(() => _history = h);
-    });
   }
 
   @override
@@ -304,13 +300,7 @@ class _OcrToolState extends State<OcrTool> {
       toast(context, L(t, 'no_text'));
       return;
     }
-    setState(() {
-      _text.text = r;
-      _history.remove(r);
-      _history.insert(0, r);
-      if (_history.length > 20) _history = _history.sublist(0, 20);
-    });
-    await t.store.writeStrings('history', _history);
+    setState(() => _text.text = r);
   }
 
   @override
@@ -348,19 +338,6 @@ class _OcrToolState extends State<OcrTool> {
         IconButton(onPressed: () => copyText(context, t, _text.text), icon: const Icon(Icons.copy_rounded)),
         IconButton(onPressed: () => shareText(_text.text), icon: const Icon(Icons.ios_share_rounded)),
       ]),
-      if (_history.isNotEmpty) SectionBar(L(t, 'history'), icon: Icons.history_rounded),
-      for (final h in _history)
-        ListTile(
-          title: Text(h, maxLines: 2, overflow: TextOverflow.ellipsis),
-          onTap: () => setState(() => _text.text = h),
-          trailing: IconButton(
-            icon: const Icon(Icons.close_rounded),
-            onPressed: () {
-              setState(() => _history.remove(h));
-              t.store.writeStrings('history', _history);
-            },
-          ),
-        ),
     ]);
   }
 }
