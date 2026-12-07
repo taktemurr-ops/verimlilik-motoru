@@ -18,6 +18,16 @@ import 'tx.dart';
 /// Uygulama etiketi (33 dil).
 String L(ToolContext t, String key) => t.t(kVerL[key] ?? [key]);
 
+/// [L] ile aynı, ama tek başına etiket/başlık olarak gösterilecek metnin ilk harfini büyütür
+/// (Türkçe ve Azericede "i" → "İ").
+String Lcap(ToolContext t, String key) {
+  final s = L(t, key);
+  if (s.isEmpty) return s;
+  final c = s[0];
+  final u = c == 'i' && (t.lang == 'tr' || t.lang == 'az') ? 'İ' : c.toUpperCase();
+  return '$u${s.substring(1)}';
+}
+
 /// Virgülle ayrılmış etiket listesi.
 List<String> Ls(ToolContext t, String key) => L(t, key).split(',');
 

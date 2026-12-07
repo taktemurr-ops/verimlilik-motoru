@@ -727,7 +727,7 @@ class _TimeTrackToolState extends State<TimeTrackTool> {
   Future<void> _csv() async {
     if (!await extraGate(context, t, 'csv')) return;
     final rows = <List<String>>[
-      [L(t, 'project'), L(t, 'start'), L(t, 'stop'), L(t, 'minutes')],
+      [L(t, 'project'), L(t, 'start'), L(t, 'stop'), Lcap(t, 'minutes')],
       for (final e in _list)
         [
           e.project,

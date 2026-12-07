@@ -480,7 +480,7 @@ class _TimetableToolState extends State<TimetableTool> {
       AppPanel(
         child: Column(children: [
           Pick<int>(
-            label: L(t, 'days'),
+            label: Lcap(t, 'days'),
             values: const [5, 6, 7],
             text: (v) => '$v',
             value: _days,
@@ -698,7 +698,7 @@ class _ShiftToolState extends State<ShiftTool> {
             ),
             DateRow(label: L(t, 'start_date'), value: from, clearable: false, onChanged: (d) => set(() => from = d ?? from)),
             Pick<int>(
-              label: L(t, 'days'),
+              label: Lcap(t, 'days'),
               values: const [28, 30, 60, 90, 180, 365],
               text: (v) => '$v',
               value: days,
